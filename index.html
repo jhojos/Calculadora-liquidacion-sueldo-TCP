@@ -1,0 +1,1621 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Liquidación de Sueldo TCP · elFiniquito.cl</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+/* ── RESET ── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --navy:#1a3875; --navy-mid:#2a4f9f; --navy-dark:#0f2255;
+  --navy-50:#eef3fb; --navy-100:#d6e2f5; --navy-200:#aec5eb;
+  --green:#0F6E56; --green-bg:#ECFDF5;
+  --gray-50:#F9FAFB; --gray-100:#F3F4F6; --gray-200:#E5E7EB;
+  --gray-300:#D1D5DB; --gray-400:#9CA3AF; --gray-500:#6B7280;
+  --gray-600:#4B5563; --gray-700:#374151; --gray-800:#1F2937; --gray-900:#111827;
+  --amber-50:#FFFBEB; --amber-200:#FDE68A; --amber-700:#B45309; --amber-800:#92400E;
+  --red-50:#FEF2F2; --red-300:#FCA5A5; --red-800:#991B1B;
+  --blue-50:#EFF6FF; --blue-200:#BFDBFE; --blue-800:#1E40AF;
+  --white:#FFFFFF; --bg:#EEF2F7;
+  --radius:8px; --radius-lg:12px;
+  --shadow:0 1px 3px rgba(0,0,0,0.07),0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md:0 4px 12px rgba(0,0,0,0.1);
+}
+
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--gray-900);min-height:100vh;padding:2rem 1rem 5rem}
+
+/* ── TOPBAR ── */
+.topbar{max-width:900px;margin:0 auto 1.5rem;display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px}
+.brand{display:flex;align-items:center;gap:11px}
+.brand-icon{width:40px;height:40px;border-radius:10px;background:var(--navy);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.brand-icon svg{width:19px;height:19px;fill:white}
+.brand-text h1{font-size:14px;font-weight:500;color:var(--gray-900);line-height:1.3}
+.brand-domain{font-size:11px;color:var(--gray-400);margin-top:1px}
+.brand-badge{display:inline-flex;align-items:center;gap:4px;margin-top:5px;font-size:9.5px;font-weight:500;padding:2px 8px;border-radius:20px;background:var(--amber-50);color:var(--amber-700);border:1px solid var(--amber-200);letter-spacing:0.03em}
+.topbar-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.periodo-wrap{display:flex;align-items:center;gap:7px}
+.periodo-wrap label{font-size:11px;color:var(--gray-400)}
+.periodo-input{font-family:'DM Mono',monospace;font-size:11px;padding:5px 9px;border:1px solid var(--gray-200);border-radius:6px;background:var(--gray-50);color:var(--gray-700)}
+.periodo-input:focus{outline:none;border-color:var(--navy)}
+#fecha-emision{font-family:'DM Mono',monospace;font-size:10px;color:var(--gray-400)}
+#periodos-label{font-size:10px;color:var(--gray-400)}
+
+/* ── EMPLOYER BAR ── */
+.employer-bar{max-width:900px;margin:0 auto 1.25rem;background:var(--navy);border-radius:var(--radius-lg);padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.emp-label{font-size:11px;color:rgba(255,255,255,.55);white-space:nowrap;flex-shrink:0}
+.employer-field{font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;border:none;border-bottom:1px dashed rgba(255,255,255,.25);background:transparent;color:white;padding:2px 0;outline:none;min-width:160px;flex:1}
+.employer-field::placeholder{color:rgba(255,255,255,.35)}
+.employer-field:focus{border-bottom-color:rgba(255,255,255,.6)}
+.emp-sep{width:1px;height:24px;background:rgba(255,255,255,.15)}
+
+/* ── MODE + MODALIDAD BAR ── */
+.control-bar{max-width:900px;margin:0 auto 1.25rem;background:var(--white);border-radius:var(--radius-lg);box-shadow:var(--shadow);padding:14px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.bar-label{font-size:11px;font-weight:500;color:var(--gray-500);text-transform:uppercase;letter-spacing:.08em;white-space:nowrap}
+.toggle-group{display:flex;gap:6px}
+.tgl-btn{font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;padding:7px 15px;border-radius:6px;cursor:pointer;border:1px solid var(--gray-200);background:var(--gray-50);color:var(--gray-500);transition:all .15s;display:flex;align-items:center;gap:5px}
+.tgl-btn svg{width:13px;height:13px}
+.tgl-btn.active{background:var(--navy);color:white;border-color:var(--navy)}
+.tgl-btn:hover:not(.active){border-color:#a0b4cc;background:var(--white)}
+.bar-sep{width:1px;height:28px;background:var(--gray-200)}
+.bar-note{font-size:11px;color:var(--gray-400);font-style:italic;margin-left:auto}
+
+/* ── CARD ── */
+.card{max-width:900px;margin:0 auto 1.25rem;background:var(--white);border-radius:var(--radius-lg);box-shadow:var(--shadow);overflow:hidden}
+.card-header{padding:12px 22px;border-bottom:1px solid var(--gray-100);display:flex;align-items:center;gap:8px}
+.card-dot{width:5px;height:5px;border-radius:50%;background:var(--navy);flex-shrink:0}
+.card-header h2{font-size:10px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--gray-500)}
+.card-body{padding:18px 22px}
+
+/* ── GRID / FIELDS ── */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:11px}
+@media(max-width:620px){.grid-2,.grid-3{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:10px;font-weight:500;color:var(--gray-500);letter-spacing:.04em;text-transform:uppercase}
+.field input,.field select{font-family:'DM Sans',sans-serif;font-size:13px;padding:8px 11px;border:1px solid var(--gray-200);border-radius:var(--radius);background:var(--white);color:var(--gray-900);transition:border-color .15s,box-shadow .15s;appearance:none}
+.field input:focus,.field select:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3px rgba(26,56,117,.08)}
+.field select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236B7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
+.field-note{font-size:10px;color:var(--gray-400);margin-top:2px}
+
+/* ── PART-TIME BLOCK ── */
+.pt-master{background:var(--navy-50);border:1px solid var(--navy-100);border-radius:var(--radius-lg);padding:16px 18px;margin-bottom:18px}
+.pt-header{display:flex;align-items:flex-end;gap:18px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--navy-100)}
+.pt-days-field{max-width:200px}
+.pt-days-field input{font-size:20px;font-weight:500;text-align:center;font-family:'DM Mono',monospace}
+.pt-mult{font-size:28px;color:var(--navy-200);font-weight:300;padding-bottom:20px}
+.pt-legend{flex:1;padding-bottom:18px}
+.pt-legend-title{font-size:11px;color:var(--gray-400);margin-bottom:6px}
+.pt-legend-item{font-size:12px;color:var(--navy);font-weight:500;line-height:1.8}
+.pt-results{background:var(--white);border:1px solid var(--navy-100);border-radius:var(--radius);padding:12px 14px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.pt-res-item .pt-lbl{font-size:9px;font-weight:500;text-transform:uppercase;letter-spacing:.08em;color:var(--navy-mid);margin-bottom:3px}
+.pt-res-item .pt-val{font-family:'DM Mono',monospace;font-size:14px;font-weight:500;color:var(--navy)}
+.pt-res-item .pt-det{font-size:9px;color:var(--gray-400);margin-top:2px}
+.pt-res-item.total{border-left:1px solid var(--navy-100);padding-left:10px}
+@media(max-width:560px){.pt-results{grid-template-columns:1fr 1fr};.pt-header{flex-wrap:wrap}}
+
+/* ── DATA TABLE ── */
+.data-table{width:100%;border-collapse:collapse;font-size:13px}
+.data-table thead th{padding:8px 12px;font-size:9px;font-weight:500;letter-spacing:.09em;text-transform:uppercase;color:var(--gray-400);border-bottom:1px solid var(--gray-200);text-align:left}
+.data-table thead th.r{text-align:right}
+.data-table tbody tr{border-bottom:1px solid var(--gray-100)}
+.data-table tbody tr:last-child{border-bottom:none}
+.data-table tbody tr:hover{background:var(--gray-50)}
+.data-table td{padding:7px 12px;vertical-align:middle}
+.data-table td.r{text-align:right}
+.data-table td.mono{font-family:'DM Mono',monospace;font-size:12px}
+.data-table td.muted{color:var(--gray-400)}
+.data-table td.ref{font-size:10px;color:var(--gray-400);font-style:italic}
+.sec-div{background:var(--gray-50);border-top:1px solid var(--gray-200);border-bottom:1px solid var(--gray-200)}
+.sec-div td{padding:5px 12px;font-size:9px;font-weight:500;color:var(--gray-500);text-transform:uppercase;letter-spacing:.09em}
+.tag{display:inline-block;font-size:9px;font-weight:500;padding:1px 6px;border-radius:3px;margin-left:5px}
+.tag-imp{background:#D1FAE5;color:#065F46}
+.tag-ni{background:#FEF3C7;color:#92400E}
+.tag-desc{background:#FEE2E2;color:#991B1B}
+.sub-row td{font-weight:500;color:var(--navy);background:var(--navy-50);border-top:1px solid var(--navy-100)!important}
+.grand-row td{font-weight:500;color:var(--navy);background:var(--navy-100);border-top:2px solid var(--navy)!important;font-size:13px}
+.money-input{font-family:'DM Mono',monospace;font-size:12px;padding:5px 8px;border:1px solid var(--gray-200);border-radius:6px;text-align:right;width:130px;background:var(--white);color:var(--gray-900)}
+.money-input:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3px rgba(26,56,117,.08)}
+.pct-select{font-family:'DM Mono',monospace;font-size:11px;padding:4px 22px 4px 7px;border:1px solid var(--gray-200);border-radius:6px;background:var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%236B7280' d='M5 7L1 3h8z'/%3E%3C/svg%3E") no-repeat right 6px center;appearance:none;color:var(--gray-800)}
+.row-hidden{display:none!important}
+
+/* ── SUMMARY ── */
+.sum-grid{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:12px}
+@media(max-width:560px){.sum-grid{grid-template-columns:1fr}}
+.sum-card{padding:16px 18px;border-radius:var(--radius-lg);border:1px solid var(--gray-200)}
+.sum-card.feat{background:var(--green);border-color:var(--green)}
+.sum-lbl{font-size:9px;font-weight:500;text-transform:uppercase;letter-spacing:.1em;color:var(--gray-400);margin-bottom:6px}
+.sum-card.feat .sum-lbl{color:rgba(255,255,255,.65)}
+.sum-amt{font-family:'DM Mono',monospace;font-size:20px;font-weight:500;color:var(--gray-900)}
+.sum-card.feat .sum-amt{color:white;font-size:24px}
+
+/* ── LEGAL NOTE ── */
+.legal-note{max-width:900px;margin:0 auto 1.25rem;padding:12px 16px 12px 18px;border-left:3px solid var(--amber-200);border-radius:0 var(--radius) var(--radius) 0;background:var(--amber-50);box-shadow:var(--shadow)}
+.legal-note strong{font-size:10px;font-weight:500;color:var(--amber-700);text-transform:uppercase;letter-spacing:.07em;display:block;margin-bottom:4px}
+.legal-note p{font-size:11px;color:var(--amber-800);line-height:1.7}
+
+/* ── ALERTS ── */
+.alerta{max-width:900px;margin:-.5rem auto 1rem;padding:10px 16px;border-radius:0 8px 8px 0;display:none;align-items:center;gap:8px}
+.alerta-warn{background:var(--red-50);border-left:3px solid var(--red-300)}
+.alerta-info{background:var(--blue-50);border-left:3px solid var(--blue-200)}
+.alerta span{font-size:11px}
+.alerta-warn span{color:var(--red-800)}
+.alerta-info span{color:var(--blue-800)}
+
+/* ── PRORRATEO PANEL ── */
+.pro-panel{background:var(--gray-50);border:1px solid var(--gray-200);border-radius:var(--radius);padding:16px}
+.pro-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:14px}
+.pro-formula{background:var(--white);border:1px solid var(--navy-100);border-radius:6px;padding:10px 14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--gray-700)}
+.pf-mono{font-family:'DM Mono',monospace;font-weight:500}
+.pf-op{color:var(--gray-400)}
+.pf-res{font-family:'DM Mono',monospace;font-weight:500;font-size:15px;color:var(--navy)}
+
+/* ── AFP BANNER ── */
+.afp-banner{max-width:900px;margin:-.5rem auto 1.25rem;padding:10px 16px;background:var(--blue-50);border-left:3px solid var(--blue-200);border-radius:0 8px 8px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.afp-banner span{font-size:11px;color:var(--blue-800)}
+
+/* ── UF ROW ── */
+.uf-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--gray-500)}
+.uf-mono{font-family:'DM Mono',monospace;font-size:12px;font-weight:500;color:var(--navy)}
+
+/* ── ACTIONS ── */
+.actions{max-width:900px;margin:0 auto;display:flex;gap:10px;flex-wrap:wrap}
+.btn{font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;padding:10px 20px;border-radius:var(--radius);cursor:pointer;transition:all .15s;border:1px solid var(--gray-200);background:var(--white);color:var(--gray-700);display:flex;align-items:center;gap:7px}
+.btn:hover{background:var(--gray-50);border-color:#a0b4cc}
+.btn-primary{background:var(--navy);color:white;border-color:var(--navy);box-shadow:0 2px 8px rgba(26,56,117,.22)}
+.btn-primary:hover{background:var(--navy-mid);transform:translateY(-1px);box-shadow:0 4px 12px rgba(26,56,117,.28)}
+.btn-primary:active{transform:translateY(0)}
+.btn svg{width:15px;height:15px;flex-shrink:0}
+.version-tag{max-width:900px;margin:.75rem auto 0;font-size:10px;color:var(--gray-400);text-align:right;padding-right:2px}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:24px;right:24px;background:var(--gray-900);color:white;font-size:13px;padding:10px 18px;border-radius:var(--radius);box-shadow:0 4px 16px rgba(0,0,0,.15);opacity:0;pointer-events:none;transition:opacity .2s;z-index:999}
+#toast.show{opacity:1}
+
+/* ── RUT INDICATOR ── */
+.rut-wrap{position:relative}
+.rut-err{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:10px;color:var(--red-800);background:var(--red-50);padding:2px 6px;border-radius:3px;display:none}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-icon" style="background:none;padding:0;width:44px;height:44px;border-radius:10px;overflow:hidden">
+      <img src="data:image/png;base64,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" alt="elFiniquito.cl" style="width:44px;height:44px;display:block;object-fit:cover">
+    </div>
+    <div class="brand-text">
+      <h1>Liquidación de Sueldo · Casa Particular</h1>
+      <div class="brand-domain">elFiniquito.cl · tcp.elfiniquito.cl</div>
+      <div class="brand-badge">
+        <svg width="9" height="9" fill="none" viewBox="0 0 14 14"><path stroke="currentColor" stroke-linejoin="round" stroke-width="1.1" d="m7 1 1 3h3L8.5 6l1 3L7 7.5 4.5 9l1-3L3 4h3z"/></svg>
+        Régimen especial · Art. 146 y ss. Código del Trabajo
+      </div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="periodo-wrap">
+      <label>Mes más reciente</label>
+      <input type="month" id="periodo" class="periodo-input" onchange="onPeriodoChange()">
+    </div>
+    <div id="fecha-emision"></div>
+    <div id="periodos-label"></div>
+  </div>
+</div>
+
+<!-- EMPLOYER BAR -->
+<div class="employer-bar">
+  <span class="emp-label">Empleador</span>
+  <input type="text" id="empleador" class="employer-field" placeholder="Nombre o familia empleadora" style="max-width:220px">
+  <div class="emp-sep"></div>
+  <span class="emp-label">RUT</span>
+  <input type="text" id="rut_empleador" class="employer-field" style="max-width:140px" placeholder="12.345.678-9" oninput="formatRut(this)" onblur="checkRut(this)">
+</div>
+
+<!-- MODE + MODALIDAD BAR -->
+<div class="control-bar">
+  <span class="bar-label">Jornada</span>
+  <div class="toggle-group">
+    <button class="tgl-btn active" id="btn-completa" onclick="setModo('completa')">
+      <svg viewBox="0 0 14 14" fill="none"><rect x="1" y="2" width="12" height="10" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M1 6h12" stroke="currentColor" stroke-width="1.2"/><path d="M4 9h6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      Jornada completa
+    </button>
+    <button class="tgl-btn" id="btn-parttime" onclick="setModo('parttime')">
+      <svg viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.4"/><path d="M7 4v3l2 2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      Part-time
+    </button>
+  </div>
+  <div class="bar-sep"></div>
+  <span class="bar-label">Modalidad</span>
+  <div class="toggle-group">
+    <button class="tgl-btn active" id="btn-afuera" onclick="setModalidad('afuera')">Puertas afuera</button>
+    <button class="tgl-btn" id="btn-adentro" onclick="setModalidad('adentro')">Puertas adentro</button>
+  </div>
+  <span class="bar-note" id="bar-note">Incluye asignación de movilización</span>
+</div>
+
+<!-- DATOS DE LA TRABAJADORA -->
+<div class="card">
+  <div class="card-header"><div class="card-dot"></div><h2>Datos del trabajador/a</h2></div>
+  <div class="card-body">
+    <div class="grid-2" style="margin-bottom:11px">
+      <div class="field">
+        <label>Nombre completo</label>
+        <input type="text" id="nombre" placeholder="Nombre Apellido Apellido">
+      </div>
+      <div class="field rut-wrap">
+        <label>RUT</label>
+        <input type="text" id="rut" placeholder="12.345.678-9" oninput="formatRut(this)" onblur="checkRut(this)">
+        <span class="rut-err" id="rut-err">RUT inválido</span>
+      </div>
+    </div>
+    <div class="grid-3">
+      <div class="field">
+        <label>Función</label>
+        <select id="funcion">
+          <option>Trabajadora de casa particular</option>
+          <option>Nana / Niñera</option>
+          <option>Cocinera</option>
+          <option>Cuidadora de adulto mayor</option>
+          <option>Asesora del hogar</option>
+          <option>Chofer de casa particular</option>
+          <option>Otra</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Fecha de ingreso</label>
+        <input type="date" id="ingreso">
+      </div>
+      <div class="field">
+        <label>Género</label>
+        <select id="genero">
+          <option value="f">Femenino</option>
+          <option value="m">Masculino</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Condición previsional</label>
+        <select id="es_jubilado" onchange="calcular()">
+          <option value="no">Activo/a — cotiza AFP</option>
+          <option value="si">Jubilado/a — exento de AFP</option>
+        </select>
+        <span class="field-note">Pensionado/a no descuenta AFP (D.L. 3.500 Art. 69)</span>
+      </div>
+      <div class="field">
+        <label>AFP <span style="font-weight:400;text-transform:none;font-size:10px;color:var(--gray-400)">— tasas vigentes 2026</span></label>
+        <select id="afp_nombre" onchange="calcular()">
+          <option value="11.27">Habitat · 11,27%</option>
+          <option value="11.44">Capital · 11,44%</option>
+          <option value="11.44">Cuprum · 11,44%</option>
+          <option value="10.58">Modelo · 10,58%</option>
+          <option value="11.16">PlanVital · 11,16%</option>
+          <option value="11.45">Provida · 11,45%</option>
+          <option value="10.46">Uno · 10,46%</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- AFP BANNER -->
+<div class="afp-banner">
+  <span>
+    <strong>Tasas AFP:</strong> verificadas en Superintendencia de Pensiones (SP) · vigentes 2026.
+    Próxima licitación: oct. 2027. Verificar en
+    <a href="https://www.previred.com/indicadores-previsionales/" target="_blank" style="color:var(--blue-800);font-weight:500;border-bottom:1px dashed var(--blue-200);text-decoration:none">previred.com ↗</a>
+  </span>
+</div>
+
+<!-- HABERES: JORNADA COMPLETA -->
+<div class="card" id="card-completa">
+  <div class="card-header"><div class="card-dot"></div><h2>Haberes</h2></div>
+  <div class="card-body" style="padding:0">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width:44%">Concepto</th>
+          <th style="width:22%">Base legal</th>
+          <th class="r" style="width:34%">Valor ($)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="sec-div"><td colspan="3">Remuneración imponible</td></tr>
+        <tr>
+          <td>Sueldo base<span class="tag tag-imp">Imponible</span></td>
+          <td class="ref">Art. 42 a) CT</td>
+          <td class="r"><input class="money-input" type="number" id="sueldo_base" value="0" min="0" step="1000" oninput="calcular()"></td>
+        </tr>
+        <tr>
+          <td>Bono imponible<span class="tag tag-imp">Imponible</span></td>
+          <td class="ref">Art. 42 e) CT</td>
+          <td class="r"><input class="money-input" type="number" id="bono_imp" value="0" min="0" step="1000" oninput="calcular()"></td>
+        </tr>
+        <tr class="sub-row">
+          <td colspan="2">Total remuneración imponible</td>
+          <td class="r mono" id="td_total_imp">$ 0</td>
+        </tr>
+        <tr class="sec-div"><td colspan="3">Beneficios no remuneracionales</td></tr>
+        <tr id="row-movilizacion">
+          <td>Asignación de movilización<span class="tag tag-ni">No imponible</span></td>
+          <td class="ref">Art. 41 inc. 2° CT</td>
+          <td class="r"><input class="money-input" type="number" id="movilizacion" value="0" min="0" step="1000" oninput="calcular()"></td>
+        </tr>
+        <tr>
+          <td>
+            Asignación familiar<span class="tag tag-ni">No imponible</span>
+            <span id="asig_fam_label" style="font-size:10px;color:var(--gray-400);display:block;margin-top:2px"></span>
+          </td>
+          <td class="ref">D°1156 / Ley 21.751</td>
+          <td class="r">
+            <div style="display:flex;align-items:center;justify-content:flex-end;gap:5px">
+              <select id="cargas" onchange="calcular()" class="pct-select" style="font-size:11px;width:auto">
+                <option value="0">0 cargas</option>
+                <option value="1">1 carga</option>
+                <option value="2">2 cargas</option>
+                <option value="3">3 cargas</option>
+                <option value="4">4 cargas</option>
+                <option value="5">5 cargas</option>
+                <option value="6">6 cargas</option>
+              </select>
+            </div>
+            <div style="text-align:right;margin-top:3px">
+              <span class="mono muted" id="td_asig_fam" style="font-size:12px">$ 0</span>
+            </div>
+          </td>
+        </tr>
+        <tr id="row-adentro-info" class="row-hidden">
+          <td colspan="2" style="font-size:12px;color:var(--gray-400);font-style:italic">Casa-habitación y alimentación proporcionadas por el empleador<span class="tag tag-ni">No remuneración</span></td>
+          <td class="r ref">Art. 151 CT</td>
+        </tr>
+        <tr class="sub-row">
+          <td colspan="2">Total beneficios no remuneracionales</td>
+          <td class="r mono" id="td_total_noimpo">$ 0</td>
+        </tr>
+        <tr class="grand-row">
+          <td colspan="2">Total haberes (1)</td>
+          <td class="r mono" id="td_total_hab">$ 0</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- HABERES: PART-TIME -->
+<div class="card row-hidden" id="card-parttime">
+  <div class="card-header">
+    <div class="card-dot" style="background:var(--navy-mid)"></div>
+    <h2>Base de cálculo part-time · todos los valores = diario × días trabajados</h2>
+  </div>
+  <div class="card-body">
+    <!-- Bloque maestro -->
+    <div class="pt-master">
+      <div class="pt-header">
+        <div class="field pt-days-field">
+          <label>Días trabajados en el mes</label>
+          <input type="number" id="dias_trabajados" value="" min="1" max="30" placeholder="ej: 15" oninput="calcular()">
+          <span class="field-note">Máx. 30 días · Art. 55 CT</span>
+        </div>
+        <div class="pt-mult">×</div>
+        <div class="pt-legend">
+          <div class="pt-legend-title">Se multiplica automáticamente por</div>
+          <div class="pt-legend-item">▸ Sueldo diario → sueldo base mensual</div>
+          <div class="pt-legend-item">▸ Bono diario → bono mensual</div>
+          <div class="pt-legend-item">▸ Movilización diaria → movilización mensual</div>
+        </div>
+      </div>
+      <div class="grid-3" style="margin-bottom:14px">
+        <div class="field">
+          <label>Sueldo diario ($) <span class="tag tag-imp" style="font-size:8px">Imponible</span></label>
+          <input type="number" id="valor_diario" value="0" min="0" step="100" oninput="calcular()" style="font-family:'DM Mono',monospace">
+          <span class="field-note">Remuneración diaria acordada</span>
+        </div>
+        <div class="field">
+          <label>Bono diario ($) <span class="tag tag-imp" style="font-size:8px">Imponible</span></label>
+          <input type="number" id="bono_diario" value="0" min="0" step="100" oninput="calcular()" style="font-family:'DM Mono',monospace">
+          <span class="field-note">Bono o gratificación por día</span>
+        </div>
+        <div class="field">
+          <label>Movilización diaria ($) <span class="tag tag-ni" style="font-size:8px">No imponible</span></label>
+          <input type="number" id="movil_diario" value="0" min="0" step="100" oninput="calcular()" style="font-family:'DM Mono',monospace">
+          <span class="field-note">Asignación por día trabajado</span>
+        </div>
+      </div>
+      <div class="pt-results">
+        <div class="pt-res-item">
+          <div class="pt-lbl">Sueldo base</div>
+          <div class="pt-val" id="res-sb">$ 0</div>
+          <div class="pt-det" id="res-sb-det">—</div>
+        </div>
+        <div class="pt-res-item">
+          <div class="pt-lbl">Bono mensual</div>
+          <div class="pt-val" id="res-bono">$ 0</div>
+          <div class="pt-det" id="res-bono-det">—</div>
+        </div>
+        <div class="pt-res-item">
+          <div class="pt-lbl">Movilización</div>
+          <div class="pt-val" id="res-movil">$ 0</div>
+          <div class="pt-det" id="res-movil-det">—</div>
+        </div>
+        <div class="pt-res-item total">
+          <div class="pt-lbl">Total haberes brutos · <span id="label-dias-res">— días</span></div>
+          <div class="pt-val" id="res-total-bruto">$ 0</div>
+          <div class="pt-det">Antes de descuentos</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabla haberes part-time -->
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width:44%">Concepto</th>
+          <th style="width:22%">Base legal</th>
+          <th class="r" style="width:34%">Valor ($)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="sec-div"><td colspan="3">Remuneración imponible</td></tr>
+        <tr>
+          <td>
+            Sueldo base part-time<span class="tag tag-imp">Imponible</span>
+            <span style="font-size:10px;color:var(--gray-400);display:block;margin-top:2px" id="detalle-sueldo">—</span>
+          </td>
+          <td class="ref">Art. 42 a) CT</td>
+          <td class="r mono" id="td_sueldo_base">$ 0</td>
+        </tr>
+        <tr>
+          <td>
+            Bono imponible<span class="tag tag-imp">Imponible</span>
+            <span style="font-size:10px;color:var(--gray-400);display:block;margin-top:2px" id="detalle-bono">—</span>
+          </td>
+          <td class="ref">Art. 42 e) CT</td>
+          <td class="r mono" id="td_bono_imp">$ 0</td>
+        </tr>
+        <tr class="sub-row">
+          <td colspan="2">Total remuneración imponible</td>
+          <td class="r mono" id="td_total_imp_pt">$ 0</td>
+        </tr>
+        <tr class="sec-div"><td colspan="3">Beneficios no remuneracionales</td></tr>
+        <tr>
+          <td>
+            Asignación de movilización<span class="tag tag-ni">No imponible</span>
+            <span style="font-size:10px;color:var(--gray-400);display:block;margin-top:2px" id="detalle-movil">—</span>
+          </td>
+          <td class="ref">Art. 41 inc. 2° CT</td>
+          <td class="r mono" id="td_movilizacion">$ 0</td>
+        </tr>
+        <tr>
+          <td>
+            Asignación familiar<span class="tag tag-ni">No imponible</span>
+            <span id="asig_fam_label_pt" style="font-size:10px;color:var(--gray-400);display:block;margin-top:2px"></span>
+          </td>
+          <td class="ref">D°1156 / Ley 21.751</td>
+          <td class="r">
+            <div style="display:flex;align-items:center;justify-content:flex-end;gap:5px">
+              <select id="cargas_pt" onchange="calcular()" class="pct-select" style="font-size:11px;width:auto">
+                <option value="0">0 cargas</option>
+                <option value="1">1 carga</option>
+                <option value="2">2 cargas</option>
+                <option value="3">3 cargas</option>
+                <option value="4">4 cargas</option>
+                <option value="5">5 cargas</option>
+                <option value="6">6 cargas</option>
+              </select>
+            </div>
+            <div style="text-align:right;margin-top:3px">
+              <span class="mono muted" id="td_asig_fam_pt" style="font-size:12px">$ 0</span>
+            </div>
+          </td>
+        </tr>
+        <tr id="row-adentro-info-pt" class="row-hidden">
+          <td colspan="2" style="font-size:12px;color:var(--gray-400);font-style:italic">Casa-habitación y alimentación por el empleador<span class="tag tag-ni">No remuneración</span></td>
+          <td class="r ref">Art. 151 CT</td>
+        </tr>
+        <tr class="sub-row">
+          <td colspan="2">Total beneficios no remuneracionales</td>
+          <td class="r mono" id="td_total_noimpo_pt">$ 0</td>
+        </tr>
+        <tr class="grand-row">
+          <td colspan="2">Total haberes (1)</td>
+          <td class="r mono" id="td_total_hab_pt">$ 0</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ALERTAS -->
+<div id="alerta-sueldo-min" class="alerta alerta-warn">
+  <span style="font-size:18px">⚠</span>
+  <span><strong>Sueldo mínimo TCP:</strong> El sueldo ingresado es inferior al ingreso mínimo legal vigente ($539.000 jornada completa, desde 1 enero 2026 — Ley 21.751). Verificar en <a href="https://www.dt.gob.cl" target="_blank" style="color:var(--red-800)">dt.gob.cl ↗</a></span>
+</div>
+<div id="alerta-dias-pt" class="alerta alerta-warn">
+  <span style="font-size:18px">⚠</span>
+  <span>Los días trabajados no pueden superar 30 (Art. 55 CT)</span>
+</div>
+<div id="alerta-tope" class="alerta alerta-info">
+  <span style="font-size:18px">ℹ</span>
+  <span id="alerta-tope-txt"></span>
+</div>
+
+<!-- DESCUENTOS -->
+<div class="card">
+  <div class="card-header"><div class="card-dot"></div><h2>Descuentos legales</h2></div>
+  <div class="card-body" style="padding:0">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width:36%">Concepto</th>
+          <th style="width:18%">Base de cálculo</th>
+          <th style="width:12%" class="r">%</th>
+          <th class="r" style="width:20%">Monto ($)</th>
+          <th style="width:14%" class="r">Ref. legal</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="sec-div"><td colspan="5">Descuentos previsionales</td></tr>
+        <tr>
+          <td>AFP <span id="afp_label_desc" style="font-size:11px;color:var(--gray-400)"></span></td>
+          <td class="mono muted" id="td_base_afp">$ 0</td>
+          <td class="r mono muted" id="td_pct_afp">—</td>
+          <td class="r mono" id="td_monto_afp">$ 0</td>
+          <td class="ref r">D.L. 3.500</td>
+        </tr>
+        <tr>
+          <td>
+            Salud&nbsp;
+            <select class="pct-select" id="salud_tipo" onchange="toggleIsapre();calcular()">
+              <option value="7">Fonasa · 7%</option>
+              <option value="isapre">Isapre (en UF)</option>
+            </select>
+          </td>
+          <td class="mono muted" id="td_base_sal">$ 0</td>
+          <td class="r mono muted" id="td_pct_sal">7%</td>
+          <td class="r">
+            <span class="mono" id="td_monto_sal_auto">$ 0</span>
+            <span id="isapre-input-wrap" style="display:none;flex-direction:column;align-items:flex-end;gap:3px">
+              <span style="display:flex;align-items:center;gap:4px">
+                <input class="money-input" type="number" id="isapre_uf" value="0" min="0" step="0.001" style="width:80px;font-size:11px" oninput="calcular()" placeholder="UF">
+                <span style="font-size:10px;color:var(--gray-400);font-family:'DM Mono',monospace">UF</span>
+              </span>
+              <span id="isapre_pesos_preview" style="font-size:10px;color:var(--gray-400);font-family:'DM Mono',monospace"></span>
+            </span>
+          </td>
+          <td class="ref r">Art. 85 CT</td>
+        </tr>
+        <!-- UF info row -->
+        <tr id="row-uf-info" style="display:none;background:var(--blue-50)">
+          <td colspan="5" style="padding:8px 12px">
+            <div class="uf-row">
+              <span>Valor UF del período:</span>
+              <span class="uf-mono" id="uf_valor_display">cargando...</span>
+              <span style="font-size:10px;color:var(--gray-400)" id="uf_fecha_display"></span>
+              <button onclick="reintentarUF()" style="font-size:10px;padding:2px 8px;border:1px solid var(--gray-200);border-radius:4px;background:var(--white);cursor:pointer;color:var(--gray-500)">↻ Reintentar</button>
+              <span id="uf_status" style="font-size:10px;color:var(--gray-400);font-style:italic"></span>
+            </div>
+            <div id="uf-manual-wrap" style="display:none;margin-top:8px;align-items:center;gap:8px;flex-wrap:wrap">
+              <span style="font-size:11px;color:var(--amber-700);font-weight:500">⚠ UF no disponible automáticamente. Ingresa el valor manualmente:</span>
+              <div style="display:flex;align-items:center;gap:6px">
+                <input type="number" id="uf_manual" placeholder="ej: 38500.00" step="0.01" min="1"
+                  style="font-family:'DM Mono',monospace;font-size:12px;padding:4px 8px;border:1px solid var(--amber-200);border-radius:5px;width:130px;background:var(--amber-50)"
+                  oninput="aplicarUFManual()">
+                <span style="font-size:10px;color:var(--gray-400)">
+                  Ver en <a href="https://www.sii.cl/valores_y_fechas/uf/uf2026.htm" target="_blank" style="color:var(--navy);text-decoration:none;border-bottom:1px dashed var(--gray-300)">SII.cl ↗</a>
+                  o <a href="https://www.cmfchile.cl/portal/estadisticas/606/w3-propertyvalue-17430.html" target="_blank" style="color:var(--navy);text-decoration:none;border-bottom:1px dashed var(--gray-300)">CMF ↗</a>
+                </span>
+              </div>
+            </div>
+            <div style="margin-top:6px;font-size:10px;color:var(--blue-800)">
+              <strong>Nota:</strong> Prima Isapre = monto fijo mensual. No se proporcionaliza por días (independiente de la jornada).
+            </div>
+          </td>
+        </tr>
+        <tr class="sub-row">
+          <td colspan="4">Total descuentos previsionales</td>
+          <td class="r mono" id="td_total_prev">$ 0</td>
+        </tr>
+        <tr class="sec-div"><td colspan="5">Otros descuentos</td></tr>
+        <tr>
+          <td>Anticipos / Préstamos<span class="tag tag-desc">Descuento</span></td>
+          <td>—</td><td class="r">—</td>
+          <td class="r"><input class="money-input" type="number" id="anticipos" value="0" min="0" step="1000" oninput="calcular()"></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>Otros descuentos<span class="tag tag-desc">Descuento</span></td>
+          <td>—</td><td class="r">—</td>
+          <td class="r"><input class="money-input" type="number" id="otros_desc" value="0" min="0" step="1000" oninput="calcular()"></td>
+          <td></td>
+        </tr>
+        <tr class="grand-row">
+          <td colspan="4">Total descuentos (2)</td>
+          <td class="r mono" id="td_total_desc">$ 0</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- RESUMEN -->
+<div class="card">
+  <div class="card-header"><div class="card-dot"></div><h2>Resumen</h2></div>
+  <div class="card-body">
+    <div class="sum-grid">
+      <div class="sum-card">
+        <div class="sum-lbl">Total haberes (1)</div>
+        <div class="sum-amt" id="res_hab">$ 0</div>
+      </div>
+      <div class="sum-card">
+        <div class="sum-lbl">Total descuentos (2)</div>
+        <div class="sum-amt" id="res_desc">$ 0</div>
+      </div>
+      <div class="sum-card feat">
+        <div class="sum-lbl">Saldo líquido a pagar</div>
+        <div class="sum-amt" id="res_liquido">$ 0</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NOTA LEGAL -->
+<div class="legal-note">
+  <strong>Régimen especial · Trabajadores de casa particular · elFiniquito.cl</strong>
+  <p>
+    Liquidación emitida bajo el régimen especial del Título II, Libro I del Código del Trabajo (Arts. 146–152).
+    AFP: tasa según entidad previsional (D.L. 3.500). Jubilado/a: exento de AFP (D.L. 3.500 Art. 69).
+    Salud: 7% sobre remuneración imponible (Fonasa) o monto Isapre pactado en UF (prima fija mensual).
+    Tope imponible: 90,0 UF desde febrero 2026 (Superintendencia de Pensiones).
+    <strong>Seguro de cesantía: de cargo exclusivo del empleador</strong> (Ley N° 19.728 Art. 5° inc. final).
+    Asignación familiar: montos según tramo de renta (Decreto N°1156 / Ley N°21.751, desde 1 enero 2026).
+    <span id="nota-modalidad">Puertas afuera: movilización según acuerdo entre las partes (Art. 41 inc. 2° CT).</span>
+  </p>
+  <p style="margin-top:6px;padding-top:6px;border-top:1px solid var(--amber-200)" id="nota-pt-extra" class="row-hidden">
+    <strong style="color:var(--amber-700)">Part-time:</strong> Sueldo base = valor diario × días efectivamente trabajados (Art. 55 CT).
+    Asignación familiar: establecida como beneficio mensual (D.F.L. N°150) — aplicación en jornada parcial puede ser discutible; consultar caso a caso.
+    Semana corrida (Art. 45 CT): puede aplicar a trabajadores con remuneración diaria; verificar con abogado laboral.
+  </p>
+  <p style="margin-top:6px;padding-top:6px;border-top:1px solid var(--amber-200)" id="nota-completa-extra">
+    <strong style="color:var(--amber-700)">⚠ Mes incompleto:</strong> Asignación familiar: el D.F.L. N°150 la establece como beneficio mensual — su prorrateo es discutible; consultar caso a caso.
+    Isapre: prima fija mensual — descontar el mes completo es la práctica habitual.
+  </p>
+  <p style="margin-top:6px;padding-top:6px;border-top:1px solid var(--amber-200);font-size:10.5px;color:var(--amber-700)">
+    ⚠ <strong>Actualización pendiente:</strong> La Comisión de Hacienda aprobó el reajuste del IMM a $553.553 (retroactivo desde 1 mayo 2026) y nuevos tramos de asignación familiar. Una vez promulgada la ley, actualizar las constantes de esta herramienta.
+  </p>
+</div>
+
+<!-- PRORRATEO (solo jornada completa, mes más reciente) -->
+<div class="card" id="card-prorrateo">
+  <div class="card-header">
+    <div class="card-dot" style="background:var(--green)"></div>
+    <h2>Mes incompleto · <span id="label-mes3" style="color:var(--navy)">—</span> · Prorrateo proporcional</h2>
+    <span style="margin-left:auto;font-size:10px;color:var(--gray-400)">Solo aplica en la liquidación más reciente</span>
+  </div>
+  <div class="card-body">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--gray-700)">
+        <input type="checkbox" id="check-prorrateo" onchange="toggleProrrateo()" style="width:16px;height:16px;accent-color:var(--navy);cursor:pointer">
+        <span>Mes incompleto — aplicar cálculo proporcional</span>
+      </label>
+      <span style="font-size:11px;color:var(--gray-400);font-style:italic">Activa si el trabajador no laboró el mes completo</span>
+    </div>
+    <div id="panel-prorrateo" style="display:none">
+      <div class="pro-panel">
+        <div class="pro-grid">
+          <div class="field">
+            <label>Días trabajados</label>
+            <input type="number" id="dias-trabajados" min="1" max="30" placeholder="ej: 11" oninput="calcularProrrateo();calcular();" style="font-family:'DM Mono',monospace">
+          </div>
+          <div class="field">
+            <label>Días del mes <span style="font-weight:400;text-transform:none;font-size:10px;color:var(--gray-400)">(Art. 55 CT — siempre 30)</span></label>
+            <input type="number" readonly value="30" style="font-family:'DM Mono',monospace;background:var(--gray-100);color:var(--gray-400)">
+          </div>
+          <div class="field">
+            <label>Valor diario</label>
+            <input type="text" id="valor-diario-pro" readonly style="font-family:'DM Mono',monospace;background:var(--gray-100);color:var(--gray-400)">
+          </div>
+        </div>
+        <div class="pro-formula">
+          <span class="pf-mono" id="pro-sueldo-base">$ 0</span>
+          <span class="pf-op">÷</span>
+          <span class="pf-mono">30</span>
+          <span class="pf-op">días del mes</span>
+          <span class="pf-op">×</span>
+          <span class="pf-mono" id="pro-dias-trab">—</span>
+          <span class="pf-op">días trabajados</span>
+          <span class="pf-op">=</span>
+          <span class="pf-res" id="pro-resultado">Ingresa días trabajados</span>
+        </div>
+        <div style="margin-top:8px;font-size:11px;color:var(--gray-400)">
+          Sueldo base original: <span id="pro-base-original" style="font-family:'DM Mono',monospace"></span> · Factor aplicado a todos los haberes (Art. 55 CT)
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CALLOUT NOTARÍA — espejo del notary-box del sitio web -->
+<div style="max-width:900px;margin:0 auto 1.25rem;background:var(--navy-dark);border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow-md)">
+  <div style="background:var(--navy);padding:13px 22px;display:flex;align-items:center;gap:10px">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0"><path d="M8 2a3 3 0 013 3c0 1.5-1 2.5-1 2.5l1 4H5l1-4S5 6.5 5 5a3 3 0 013-3zM6 12v2" stroke="rgba(255,255,255,.7)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span style="font-size:11px;font-weight:500;color:white;letter-spacing:.06em;text-transform:uppercase">¿Qué verifican en notaría al firmar el finiquito?</span>
+  </div>
+  <div style="padding:14px 22px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <div style="display:flex;align-items:flex-start;gap:10px">
+      <span style="font-family:'DM Mono',monospace;font-size:11px;font-weight:500;color:rgba(255,255,255,.35);flex-shrink:0;min-width:20px">01</span>
+      <span style="font-size:11.5px;color:rgba(255,255,255,.75);line-height:1.5">Certificado de cotizaciones pagadas desde el inicio (Previred)</span>
+    </div>
+    <div style="display:flex;align-items:flex-start;gap:10px">
+      <span style="font-family:'DM Mono',monospace;font-size:11px;font-weight:500;color:rgba(255,255,255,.35);flex-shrink:0;min-width:20px">02</span>
+      <span style="font-size:11.5px;color:white;line-height:1.5;font-weight:500">Las tres últimas liquidaciones de sueldo <span style="background:var(--green);border-radius:3px;font-size:9px;padding:1px 6px;font-weight:500;margin-left:4px">Este documento</span></span>
+    </div>
+    <div style="display:flex;align-items:flex-start;gap:10px">
+      <span style="font-family:'DM Mono',monospace;font-size:11px;font-weight:500;color:rgba(255,255,255,.35);flex-shrink:0;min-width:20px">03</span>
+      <span style="font-size:11.5px;color:rgba(255,255,255,.75);line-height:1.5">Inexistencia de retención judicial por pensión alimenticia</span>
+    </div>
+    <div style="display:flex;align-items:flex-start;gap:10px">
+      <span style="font-family:'DM Mono',monospace;font-size:11px;font-weight:500;color:rgba(255,255,255,.35);flex-shrink:0;min-width:20px">04</span>
+      <span style="font-size:11.5px;color:rgba(255,255,255,.75);line-height:1.5">Requisitos formales del finiquito y cotizaciones al día</span>
+    </div>
+  </div>
+</div>
+
+<!-- BOTONES -->
+<div class="actions">
+  <button class="btn btn-primary" id="btn-zip" onclick="generarTres()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+    Últimas 3 liquidaciones (ZIP)
+  </button>
+  <button class="btn" onclick="generarUna()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+    Solo este mes (PDF)
+  </button>
+  <button class="btn" onclick="limpiar()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+    Limpiar
+  </button>
+</div>
+<div class="version-tag">elFiniquito.cl · Liquidación TCP v2.0 · Normativa verificada junio 2026</div>
+
+<div id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════
+// CONSTANTES NORMATIVAS
+// Verificadas: junio 2026
+// Pendiente: IMM $553.553 y nuevos tramos asig. familiar (ley en trámite)
+// ══════════════════════════════════════════════════════════════════
+const K = {
+  SUELDO_MIN: 539000,      // Ley 21.751, vigente desde 1 enero 2026
+  SUELDO_MIN_DESDE: '1 enero 2026',
+  TOPE_UF: 90.0,           // Desde 1 febrero 2026, SP
+  ASIG_FAM: [
+    { hasta: 631976,   monto: 22007, tramo: 'A' },
+    { hasta: 923067,   monto: 13505, tramo: 'B' },
+    { hasta: 1439668,  monto: 4267,  tramo: 'C' },
+    { hasta: Infinity, monto: 0,     tramo: 'D (sin derecho)' }
+  ],
+  MESES: ['Enero','Febrero','Marzo','Abril','Mayo','Junio',
+          'Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'],
+  VERSION: '2.0', VER_FECHA: 'junio 2026'
+};
+
+// ══════════════════════════════════════════════════════════════════
+// ESTADO GLOBAL
+// ══════════════════════════════════════════════════════════════════
+let modo     = 'completa'; // 'completa' | 'parttime'
+let modalidad= 'afuera';   // 'afuera' | 'adentro'
+let ufCache  = {};         // { 'YYYY-MM': { valor, fecha } }
+let ufCargando = false;
+
+// ══════════════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════════════
+window.onload = () => {
+  const now = new Date();
+  document.getElementById('periodo').value =
+    `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  actualizarFechaEmision();
+  actualizarEtiquetasPeriodos();
+  fetchUFParaPeriodos();
+  calcular();
+};
+
+// ══════════════════════════════════════════════════════════════════
+// MODO + MODALIDAD
+// ══════════════════════════════════════════════════════════════════
+function setModo(m) {
+  modo = m;
+  document.getElementById('btn-completa').classList.toggle('active', m==='completa');
+  document.getElementById('btn-parttime').classList.toggle('active', m==='parttime');
+  document.getElementById('card-completa').classList.toggle('row-hidden', m!=='completa');
+  document.getElementById('card-parttime').classList.toggle('row-hidden', m!=='parttime');
+  document.getElementById('card-prorrateo').classList.toggle('row-hidden', m!=='completa');
+  document.getElementById('nota-pt-extra').classList.toggle('row-hidden', m!=='parttime');
+  document.getElementById('nota-completa-extra').classList.toggle('row-hidden', m!=='completa');
+  calcular();
+}
+
+function setModalidad(mod) {
+  modalidad = mod;
+  document.getElementById('btn-afuera').classList.toggle('active', mod==='afuera');
+  document.getElementById('btn-adentro').classList.toggle('active', mod==='adentro');
+  const nota = document.getElementById('nota-modalidad');
+  const barNote = document.getElementById('bar-note');
+  const adentroRow = document.getElementById('row-adentro-info');
+  const adentroRowPt = document.getElementById('row-adentro-info-pt');
+  if(mod==='adentro') {
+    adentroRow?.classList.remove('row-hidden');
+    adentroRowPt?.classList.remove('row-hidden');
+    if(barNote) barNote.textContent = 'Casa-habitación y alimentación no constituyen remuneración';
+    if(nota) nota.textContent = 'Puertas adentro: casa-habitación y alimentación no constituyen remuneración (Art. 151 CT). Movilización aplica si fue pactada.';
+  } else {
+    adentroRow?.classList.add('row-hidden');
+    adentroRowPt?.classList.add('row-hidden');
+    if(barNote) barNote.textContent = 'Incluye asignación de movilización';
+    if(nota) nota.textContent = 'Puertas afuera: asignación de movilización según lo acordado entre las partes (Art. 41 inc. 2° CT).';
+  }
+  calcular();
+}
+
+// ══════════════════════════════════════════════════════════════════
+// PERÍODOS
+// ══════════════════════════════════════════════════════════════════
+function getPeriodos() {
+  const val = document.getElementById('periodo').value;
+  if(!val) return [];
+  const [y,m] = val.split('-').map(Number);
+  const ps = [];
+  for(let i=2;i>=0;i--) {
+    let mm=m-i, yy=y;
+    if(mm<=0){mm+=12;yy--;}
+    ps.push({year:yy,month:mm,label:`${K.MESES[mm-1]} ${yy}`,key:`${yy}-${String(mm).padStart(2,'0')}`});
+  }
+  return ps;
+}
+
+function onPeriodoChange() {
+  actualizarFechaEmision();
+  actualizarEtiquetasPeriodos();
+  fetchUFParaPeriodos();
+  calcular();
+}
+
+function actualizarEtiquetasPeriodos() {
+  const ps = getPeriodos();
+  if(ps.length===3) {
+    document.getElementById('periodos-label').textContent =
+      `Genera: ${ps[0].label} · ${ps[1].label} · ${ps[2].label}`;
+    const lm3 = document.getElementById('label-mes3');
+    if(lm3) lm3.textContent = ps[2].label;
+    calcularProrrateo();
+  }
+}
+
+function getFechaEmisionPara(y,m) {
+  const now = new Date();
+  return (y===now.getFullYear()&&m===(now.getMonth()+1)) ? now : new Date(y,m,0);
+}
+
+function actualizarFechaEmision() {
+  const val = document.getElementById('periodo').value;
+  if(!val) return;
+  const [y,m] = val.split('-').map(Number);
+  const f = getFechaEmisionPara(y,m);
+  document.getElementById('fecha-emision').textContent =
+    'Emitido: ' + f.toLocaleDateString('es-CL',{day:'2-digit',month:'long',year:'numeric'});
+}
+
+// ══════════════════════════════════════════════════════════════════
+// UF ENGINE
+// ══════════════════════════════════════════════════════════════════
+async function fetchUFValor(year,month) {
+  const ud=new Date(year,month,0);
+  const dd=String(ud.getDate()).padStart(2,'0');
+  const mm=String(month).padStart(2,'0');
+  const fuentes=[
+    ()=>fetch(`https://mindicador.cl/api/uf/${dd}-${mm}-${year}`,{signal:AbortSignal.timeout(5000)})
+       .then(r=>r.json()).then(d=>d.serie?.[0]?.valor??null),
+    ()=>fetch(`https://api.boostr.cl/uf/${year}-${mm}-${dd}.json`,{signal:AbortSignal.timeout(5000)})
+       .then(r=>r.json()).then(d=>d.data?.valor??null),
+    ()=>fetch(`https://mindicador.cl/api/uf`,{signal:AbortSignal.timeout(5000)})
+       .then(r=>r.json()).then(d=>d.serie?.[0]?.valor??null)
+  ];
+  for(const f of fuentes){try{const v=await f();if(v&&v>1000)return v;}catch(e){}}
+  return null;
+}
+
+async function fetchUFParaPeriodos() {
+  if(ufCargando) return;
+  ufCargando=true;
+  set('uf_status','Consultando UF...');
+  mostrarUFManual(false);
+  const ps=getPeriodos();
+  for(const p of ps){
+    if(ufCache[p.key]) continue;
+    const v=await fetchUFValor(p.year,p.month);
+    if(v){
+      const f=new Date(p.year,p.month-1,new Date(p.year,p.month,0).getDate())
+        .toLocaleDateString('es-CL',{day:'2-digit',month:'long',year:'numeric'});
+      ufCache[p.key]={valor:v,fecha:f};
+    }
+  }
+  const mes3=ps[2];
+  if(mes3&&ufCache[mes3.key]){
+    set('uf_valor_display','$ '+ufCache[mes3.key].valor.toLocaleString('es-CL',{minimumFractionDigits:2,maximumFractionDigits:2}));
+    set('uf_fecha_display',ufCache[mes3.key].fecha);
+    set('uf_status','');
+    mostrarUFManual(false);
+  } else {
+    set('uf_valor_display','No disponible');
+    set('uf_fecha_display','');
+    set('uf_status','');
+    mostrarUFManual(true);
+  }
+  ufCargando=false;
+  calcular();
+}
+
+function reintentarUF(){
+  ufCargando=false;
+  const k=getPeriodos()[2]?.key;
+  if(k) delete ufCache[k];
+  fetchUFParaPeriodos();
+}
+
+function mostrarUFManual(show){
+  const el=document.getElementById('uf-manual-wrap');
+  if(el) el.style.display=show?'flex':'none';
+}
+
+function aplicarUFManual(){
+  const val=parseFloat(document.getElementById('uf_manual').value);
+  if(!val||val<1000) return;
+  const ps=getPeriodos();
+  ps.forEach(p=>{if(!ufCache[p.key]) ufCache[p.key]={valor:val,fecha:'Manual'};});
+  set('uf_valor_display','$ '+val.toLocaleString('es-CL',{minimumFractionDigits:2,maximumFractionDigits:2}));
+  set('uf_fecha_display','Valor ingresado manualmente');
+  set('uf_status','');
+  mostrarUFManual(false);
+  calcular();
+}
+
+function toggleIsapre(){
+  const isI=document.getElementById('salud_tipo').value==='isapre';
+  document.getElementById('td_monto_sal_auto').style.display=isI?'none':'inline';
+  document.getElementById('isapre-input-wrap').style.display=isI?'flex':'none';
+  document.getElementById('row-uf-info').style.display=isI?'table-row':'none';
+  set('td_pct_sal',isI?'UF':'7%');
+  if(isI&&!ufCargando){const ps=getPeriodos();if(ps.length&&!ufCache[ps[2].key]){ufCargando=false;fetchUFParaPeriodos();}}
+  calcular();
+}
+
+// ══════════════════════════════════════════════════════════════════
+// PRORRATEO (solo jornada completa)
+// ══════════════════════════════════════════════════════════════════
+function toggleProrrateo(){
+  const on=document.getElementById('check-prorrateo').checked;
+  document.getElementById('panel-prorrateo').style.display=on?'block':'none';
+  if(on){
+    const dt=document.getElementById('dias-trabajados');
+    if(!dt.value) dt.value='';
+    dt.focus();
+  }
+  calcularProrrateo();
+  calcular();
+}
+
+function calcularProrrateo(){
+  const sb=gv('sueldo_base');
+  const dtInput=document.getElementById('dias-trabajados').value;
+  const dias=dtInput!==''?parseInt(dtInput):0;
+  const factor=(dias>0&&dias<=30)?dias/30:0;
+  const resultado=Math.round(sb*factor);
+  const valorDiario=sb>0?Math.round(sb/30):0;
+  document.getElementById('valor-diario-pro').value=sb>0&&dias>0?'$ '+valorDiario.toLocaleString('es-CL'):'$ 0';
+  set('pro-sueldo-base',fmt(sb));
+  set('pro-dias-trab',dias>0?String(dias):'—');
+  set('pro-resultado',dias>0?fmt(resultado):'Ingresa días trabajados');
+  set('pro-base-original',fmt(sb));
+  return{dias,factor,resultado};
+}
+
+function getFactorProrrateo(numPeriodo){
+  if(numPeriodo===3&&modo==='completa'&&document.getElementById('check-prorrateo').checked)
+    return calcularProrrateo().factor;
+  return 1;
+}
+
+// ══════════════════════════════════════════════════════════════════
+// MOTOR DE CÁLCULO PURO
+// ══════════════════════════════════════════════════════════════════
+function calcAsigFam(sueldoBase,cargas){
+  if(!cargas) return {monto:0,tramo:''};
+  const t=K.ASIG_FAM.find(x=>sueldoBase<=x.hasta);
+  return {monto:t.monto*cargas,tramo:`Tramo ${t.tramo} · ${cargas} carga${cargas>1?'s':''}`};
+}
+
+function calcularCore(params){
+  const {modo,sueldoBase,bonoImp,movilizacion,
+         valorDiario,bonoDiario,movilDiario,diasTrabajados,
+         factor,ufValor,esJubilado,pctAfp,afpNombreText,
+         saludTipo,isapreUF,cargas,anticipos,otrosDesc} = params;
+
+  let sb,bi,mov,sbOriginal=sueldoBase;
+  if(modo==='completa'){
+    sb =Math.round(sueldoBase  *factor);
+    bi =Math.round(bonoImp     *factor);
+    mov=Math.round(movilizacion*factor);
+  } else {
+    sb =Math.round(valorDiario *diasTrabajados);
+    bi =Math.round(bonoDiario  *diasTrabajados);
+    mov=Math.round(movilDiario *diasTrabajados);
+  }
+
+  const af=calcAsigFam(modo==='completa'?sueldoBase:sb, cargas);
+  const asigFamMonto=modo==='completa'?Math.round(af.monto*factor):af.monto;
+  const asigFamTramo=af.tramo;
+
+  const impSinTope=sb+bi;
+  const topePesos=ufValor?Math.round(K.TOPE_UF*ufValor):null;
+  const imp=topePesos?Math.min(impSinTope,topePesos):impSinTope;
+  const excedeTope=!!(topePesos&&impSinTope>topePesos);
+
+  const noimpo=mov+asigFamMonto;
+  const totalHab=impSinTope+noimpo;
+
+  const montoAfp=esJubilado?0:Math.round(imp*pctAfp/100);
+
+  let montoSalud=0,isapre_pesos=0;
+  if(saludTipo==='isapre'){
+    if(ufValor&&isapreUF>0){
+      const fIsapre=modo==='completa'?factor:1; // Prima fija mensual, no proporcional por días
+      isapre_pesos=Math.round(isapreUF*ufValor*fIsapre);
+      montoSalud=isapre_pesos;
+    }
+  } else {
+    montoSalud=Math.round(imp*0.07);
+  }
+
+  const totalPrev=montoAfp+montoSalud;
+  const totalDesc=totalPrev+anticipos+otrosDesc;
+  const liquido=totalHab-totalDesc;
+
+  return{sb,bi,mov,sbOriginal,impSinTope,imp,excedeTope,topePesos,
+         asigFamMonto,asigFamTramo,cargas,noimpo,totalHab,
+         esJubilado,pctAfp,afpNombreText,montoAfp,
+         saludTipo,isapreUF,isapre_pesos,montoSalud,
+         totalPrev,anticipos,otrosDesc,totalDesc,liquido,
+         ufValor,factor,diasTrabajados,
+         valorDiario,bonoDiario,movilDiario,
+         sueldoBase,bonoImp,movilizacion};
+}
+
+// ══════════════════════════════════════════════════════════════════
+// LEER FORMULARIO
+// ══════════════════════════════════════════════════════════════════
+function leerFormulario(numPeriodo,periodoKey){
+  const factor=getFactorProrrateo(numPeriodo);
+  const ufDato=ufCache[periodoKey]||{valor:null,fecha:''};
+  const afpSel=document.getElementById('afp_nombre');
+  const cargasId=modo==='parttime'?'cargas_pt':'cargas';
+  return{
+    modo, modalidad,
+    nombre:document.getElementById('nombre').value||'—',
+    rut:document.getElementById('rut').value||'—',
+    funcion:document.getElementById('funcion').value||'—',
+    ingreso:document.getElementById('ingreso').value,
+    genero:document.getElementById('genero').value,
+    empleador:document.getElementById('empleador').value||'—',
+    rutEmpleador:document.getElementById('rut_empleador').value||'—',
+    esJubilado:document.getElementById('es_jubilado').value==='si',
+    pctAfp:parseFloat(afpSel.value)||0,
+    afpNombreText:afpSel.options[afpSel.selectedIndex]?.text||'',
+    saludTipo:document.getElementById('salud_tipo').value==='isapre'?'isapre':'fonasa',
+    isapreUF:gv('isapre_uf'),
+    cargas:parseInt(document.getElementById(cargasId).value)||0,
+    sueldoBase:gv('sueldo_base'),
+    bonoImp:gv('bono_imp'),
+    movilizacion:gv('movilizacion'),
+    valorDiario:gv('valor_diario'),
+    bonoDiario:gv('bono_diario'),
+    movilDiario:gv('movil_diario'),
+    diasTrabajados:parseInt(document.getElementById('dias_trabajados')?.value)||0,
+    anticipos:gv('anticipos'),
+    otrosDesc:gv('otros_desc'),
+    factor, ufValor:ufDato.valor, ufFecha:ufDato.fecha
+  };
+}
+
+// ══════════════════════════════════════════════════════════════════
+// UI CALCULATION
+// ══════════════════════════════════════════════════════════════════
+function calcular(){
+  const ps=getPeriodos();
+  if(!ps.length) return;
+  const f=leerFormulario(3,ps[2].key);
+  const r=calcularCore(f);
+
+  // Part-time live preview
+  if(modo==='parttime'){
+    const dias=f.diasTrabajados;
+    set('res-sb',   fmt(r.sb));
+    set('res-bono', fmt(r.bi));
+    set('res-movil',fmt(r.mov));
+    set('res-total-bruto',fmt(r.totalHab));
+    set('label-dias-res',`${dias||'—'} días`);
+    set('res-sb-det',   dias>0&&f.valorDiario>0?`${fmt(f.valorDiario)} × ${dias} días`:'—');
+    set('res-bono-det', dias>0&&f.bonoDiario>0 ?`${fmt(f.bonoDiario)} × ${dias} días`:f.bonoDiario===0?'Sin bono':'—');
+    set('res-movil-det',dias>0&&f.movilDiario>0?`${fmt(f.movilDiario)} × ${dias} días`:f.movilDiario===0?'Sin movilización':'—');
+    set('td_sueldo_base',fmt(r.sb));
+    set('td_bono_imp',   fmt(r.bi));
+    set('td_movilizacion',fmt(r.mov));
+    set('detalle-sueldo',dias>0&&f.valorDiario>0?`${fmt(f.valorDiario).replace('$ ','')}/día × ${dias}`:'—');
+    set('detalle-bono',  dias>0&&f.bonoDiario>0 ?`${fmt(f.bonoDiario).replace('$ ','')}/día × ${dias}`:f.bonoDiario===0?'Sin bono diario':'—');
+    set('detalle-movil', dias>0&&f.movilDiario>0?`${fmt(f.movilDiario).replace('$ ','')}/día × ${dias}`:f.movilDiario===0?'Sin movilización':'—');
+    set('td_asig_fam_pt',r.asigFamMonto>0?fmt(r.asigFamMonto):'$ 0');
+    set('asig_fam_label_pt',r.asigFamTramo);
+    set('td_total_imp_pt',   fmt(r.impSinTope));
+    set('td_total_noimpo_pt',fmt(r.noimpo));
+    set('td_total_hab_pt',   fmt(r.totalHab));
+    const alertDias=document.getElementById('alerta-dias-pt');
+    if(alertDias) alertDias.style.display=f.diasTrabajados>30?'flex':'none';
+  } else {
+    set('td_asig_fam',  r.asigFamMonto>0?fmt(r.asigFamMonto):'$ 0');
+    set('asig_fam_label',r.asigFamTramo);
+    set('td_total_imp',   fmt(r.impSinTope));
+    set('td_total_noimpo',fmt(r.noimpo));
+    set('td_total_hab',   fmt(r.totalHab));
+  }
+
+  // Descuentos (compartido)
+  set('afp_label_desc',r.esJubilado?'(jubilado/a — exento)':r.afpNombreText.split(' ')[0]||'');
+  set('td_base_afp',r.esJubilado?'—':fmt(r.imp)+(r.excedeTope?' *':''));
+  set('td_pct_afp', r.esJubilado?'—':pctFmt(r.pctAfp));
+  set('td_monto_afp',fmt(r.montoAfp));
+  set('td_base_sal', r.saludTipo==='isapre'?'—':fmt(r.imp)+(r.excedeTope?' *':''));
+  if(r.saludTipo!=='isapre') set('td_monto_sal_auto',fmt(r.montoSalud));
+  else if(r.isapre_pesos>0){const p=document.getElementById('isapre_pesos_preview');if(p)p.textContent='= '+fmt(r.isapre_pesos);}
+  set('td_total_prev',fmt(r.totalPrev));
+  set('td_total_desc',fmt(r.totalDesc));
+  set('res_hab',     fmt(r.totalHab));
+  set('res_desc',    fmt(r.totalDesc));
+  set('res_liquido', fmt(r.liquido));
+
+  // Alertas
+  const baseMin=modo==='completa'?f.sueldoBase:(f.valorDiario*30);
+  const alertMin=document.getElementById('alerta-sueldo-min');
+  if(alertMin) alertMin.style.display=(baseMin>0&&baseMin<K.SUELDO_MIN)?'flex':'none';
+  const alertTope=document.getElementById('alerta-tope');
+  if(alertTope){
+    alertTope.style.display=r.excedeTope?'flex':'none';
+    if(r.excedeTope) set('alerta-tope-txt',`Remuneración imponible supera ${K.TOPE_UF} UF (${fmt(r.topePesos)}). Base de cotización limitada a ${fmt(r.imp)}.`);
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// VALIDACIÓN
+// ══════════════════════════════════════════════════════════════════
+function validarRUT(rut){
+  const clean=rut.replace(/[.\-]/g,'').toUpperCase();
+  if(clean.length<2) return false;
+  const cuerpo=clean.slice(0,-1);
+  const dv=clean.slice(-1);
+  if(!/^\d+$/.test(cuerpo)) return false;
+  let s=0,m=2;
+  for(let i=cuerpo.length-1;i>=0;i--){s+=parseInt(cuerpo[i])*m;m=m===7?2:m+1;}
+  const r=11-(s%11);
+  const dvCalc=r===11?'0':r===10?'K':String(r);
+  return dvCalc===dv;
+}
+
+function checkRut(input){
+  const v=input.value.trim();
+  if(!v) return;
+  const ok=validarRUT(v);
+  if(input.id==='rut'){
+    const errEl=document.getElementById('rut-err');
+    if(errEl) errEl.style.display=ok?'none':'block';
+  }
+  input.style.borderColor=ok||!v?'':'#f87171';
+}
+
+function formatRut(input){
+  let v=input.value.replace(/[^0-9kK]/g,'').toUpperCase();
+  if(v.length>1) v=v.slice(0,-1).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+'-'+v.slice(-1);
+  input.value=v;
+}
+
+function validarAntesDePDF(){
+  if(!document.getElementById('nombre').value.trim()){showToast('⚠ Ingresa el nombre del trabajador/a');return false;}
+  if(modo==='completa'&&gv('sueldo_base')<=0){showToast('⚠ Ingresa el sueldo base');return false;}
+  if(modo==='parttime'){
+    if(gv('valor_diario')<=0){showToast('⚠ Ingresa el valor diario');return false;}
+    const dias=parseInt(document.getElementById('dias_trabajados').value);
+    if(!dias||dias<=0){showToast('⚠ Ingresa los días trabajados');document.getElementById('dias_trabajados').focus();return false;}
+    if(dias>30){showToast('⚠ Los días trabajados no pueden superar 30 (Art. 55 CT)');return false;}
+  }
+  if(modo==='completa'&&document.getElementById('check-prorrateo').checked){
+    const dt=parseInt(document.getElementById('dias-trabajados').value);
+    if(!dt||dt<=0){showToast('⚠ Ingresa los días trabajados para el prorrateo');return false;}
+    if(dt>30){showToast('⚠ Los días trabajados no pueden superar 30 (Art. 55 CT)');return false;}
+  }
+  return true;
+}
+
+// ══════════════════════════════════════════════════════════════════
+// CONSTRUCTOR PDF — diseño elFiniquito premium
+// ══════════════════════════════════════════════════════════════════
+// Logo base64 (elFiniquito.cl isotipo, PNG 150×150)
+const LOGO_B64='data:image/png;base64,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';
+
+function construirPDF(params,periodoKey,numPeriodo){
+  const r=calcularCore(params);
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  const W=210,ml=14,cw=W-28;
+  let y=0;
+
+  // Paleta de color
+  const NAVY=[26,56,117],NAVY_DARK=[15,34,85],NAVY_LIGHT=[232,240,251],
+        NAVY_MID=[209,220,240],GREEN=[15,110,86],GREEN_BG=[236,253,245],
+        GRAY50=[249,250,251],GRAY100=[243,244,246],GRAY200=[229,231,235],
+        GRAY400=[156,163,175],GRAY500=[107,114,128],GRAY700=[55,65,81],
+        AMBER50=[255,251,235],AMBER200=[253,230,138],AMBER700=[180,83,9],
+        WHITE=[255,255,255],BLACK=[17,24,39];
+
+  const [py,pm]=periodoKey.split('-').map(Number);
+  const pLabel=`${K.MESES[pm-1]} ${py}`;
+  const fechaEmision=getFechaEmisionPara(py,pm)
+    .toLocaleDateString('es-CL',{day:'2-digit',month:'long',year:'numeric'});
+  const esFem=params.genero==='f';
+  const modLabel=params.modalidad==='adentro'?'Puertas adentro':'Puertas afuera';
+  const modoLabel=params.modo==='parttime'?'Part-time':'Jornada completa';
+  const ingresoStr=params.ingreso?new Date(params.ingreso+'T12:00:00').toLocaleDateString('es-CL'):'—';
+
+  // ── HEADER ──────────────────────────────────────────────────────
+  // Barra principal navy oscuro — sin líneas de color
+  const HDR_H=26;
+  doc.setFillColor(...NAVY_DARK); doc.rect(0,0,W,HDR_H,'F');
+  // Separador sutil inferior del header
+  doc.setFillColor(40,75,140); doc.rect(0,HDR_H,W,0.8,'F');
+
+  // ── HEADER — diseño tipográfico institucional, sin logo ──────────
+  const HDR_H=26;
+  doc.setFillColor(...NAVY_DARK); doc.rect(0,0,W,HDR_H,'F');
+  // Separador sutil inferior del header
+  doc.setFillColor(40,75,140); doc.rect(0,HDR_H,W,0.8,'F');
+
+  // Título principal (izquierda)
+  doc.setTextColor(...WHITE); doc.setFont('helvetica','bold'); doc.setFontSize(13);
+  doc.text('LIQUIDACIÓN DE SUELDO',ml,10);
+  doc.setFont('helvetica','normal'); doc.setFontSize(6.5); doc.setTextColor(180,205,245);
+  doc.text('Trabajador'+(esFem?'a':'')+' de Casa Particular \u00B7 Régimen Especial Arts. 146\u2013152 CT',ml,16);
+  doc.setFontSize(6); doc.setTextColor(140,170,220);
+  doc.text('Período: '+pLabel+'   \u00B7   Emitido: '+fechaEmision+'   \u00B7   Liq. '+numPeriodo+' de 3',ml,22);
+
+  // Marca textual (derecha)
+  doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(...WHITE);
+  doc.text('elFiniquito.cl',W-ml,10,{align:'right'});
+  doc.setFont('helvetica','normal'); doc.setFontSize(6); doc.setTextColor(160,190,235);
+  doc.text('tcp.elfiniquito.cl',W-ml,16,{align:'right'});
+  y=HDR_H+3;
+
+  // ── BADGE MODO + MODALIDAD ──────────────────────────────────────
+  const badgeH=params.modo==='completa'&&numPeriodo===3&&params.factor<1?10:6;
+  doc.setFillColor(...AMBER50); doc.setDrawColor(...AMBER200);
+  doc.roundedRect(ml,y,cw,badgeH,1.5,1.5,'FD');
+  doc.setTextColor(...AMBER700); doc.setFont('helvetica','bold'); doc.setFontSize(6.5);
+  const modeStr=params.modo==='parttime'
+    ?`Jornada parcial (part-time) · ${params.diasTrabajados} días trabajados · ${modLabel}`
+    :`${modLabel}${params.movilizacion>0&&params.modalidad==='afuera'?' · Incluye asignación de movilización (Art. 41 inc. 2° CT)':''}`;
+  doc.text(modeStr,W/2,y+4.5,{align:'center'});
+  if(params.modo==='completa'&&numPeriodo===3&&params.factor<1){
+    doc.setFont('helvetica','normal'); doc.setFontSize(6);
+    const proInfo=calcularProrrateo();
+    doc.text(`Mes incompleto · ${proInfo.dias}/30 días · todos los haberes proporcionales (Art. 55 CT)`,W/2,y+9.5,{align:'center'});
+  }
+  if(params.modo==='parttime'){
+    doc.setFont('helvetica','normal'); doc.setFontSize(5.5); doc.setTextColor(...AMBER700);
+    doc.text(`Sueldo: ${fmt(params.valorDiario)}/día × ${params.diasTrabajados} días = ${fmt(r.sb)}`,W/2,y+10.5,{align:'center'});
+  }
+  y+=badgeH+4;
+
+  // ── DATOS ───────────────────────────────────────────────────────
+  const rowH=5,col2=cw/2;
+  doc.setFillColor(...NAVY); doc.rect(ml,y,cw,5,'F');
+  doc.setTextColor(...WHITE); doc.setFont('helvetica','bold'); doc.setFontSize(6.5);
+  doc.text(`DATOS DEL TRABAJADOR${esFem?'A':''}`,ml+3,y+3.8);
+  doc.setFont('helvetica','normal'); doc.setFontSize(6); doc.setTextColor(200,215,240);
+  doc.text('Art. 146 y ss. Código del Trabajo',W-ml,y+3.8,{align:'right'});
+  y+=5.5;
+
+  const dR=(l1,v1,l2,v2)=>{
+    doc.setFillColor(...GRAY50); doc.rect(ml,y,col2,rowH,'F'); doc.rect(ml+col2,y,col2,rowH,'F');
+    doc.setDrawColor(...GRAY200); doc.rect(ml,y,cw,rowH,'S'); doc.line(ml+col2,y,ml+col2,y+rowH);
+    doc.setTextColor(...GRAY500); doc.setFont('helvetica','bold'); doc.setFontSize(5.2);
+    doc.text(l1,ml+2.5,y+3.4); if(l2) doc.text(l2,ml+col2+2.5,y+3.4);
+    doc.setTextColor(...BLACK); doc.setFont('helvetica','normal'); doc.setFontSize(6.5);
+    doc.text(String(v1||'—'),ml+28,y+3.4); if(v2!==undefined) doc.text(String(v2||'—'),ml+col2+28,y+3.4);
+    y+=rowH;
+  };
+  dR('Nombre completo',params.nombre,'RUT',params.rut);
+  dR('Función / Cargo',params.funcion,'Modalidad / Jornada',`${modLabel} · ${modoLabel}`);
+  dR('Fecha de ingreso',ingresoStr,'Período liquidado',pLabel);
+  dR('Empleador',params.empleador,'RUT empleador',params.rutEmpleador);
+  if(params.modo==='parttime') dR('Días trabajados en el período',`${params.diasTrabajados} días`,'Valor diario',fmt(params.valorDiario));
+  if(r.excedeTope) dR('Base cotización (tope 90 UF)',fmt(r.imp),'Rem. imponible bruta',fmt(r.impSinTope));
+  y+=3;
+
+  // ── TABLE HELPERS ────────────────────────────────────────────────
+  const tH=(cols)=>{
+    doc.setFillColor(...NAVY); doc.rect(ml,y,cw,5,'F'); let x=ml;
+    cols.forEach(c=>{
+      doc.setTextColor(...WHITE); doc.setFont('helvetica','bold'); doc.setFontSize(5.5);
+      doc.text(c.label,x+(c.align==='right'?c.w-2:2.5),y+3.5,{align:c.align==='right'?'right':'left'});
+      x+=c.w;
+    });
+    y+=5;
+  };
+  const tS=(lbl)=>{
+    doc.setFillColor(...GRAY100); doc.rect(ml,y,cw,4,'F');
+    doc.setTextColor(...GRAY500); doc.setFont('helvetica','bold'); doc.setFontSize(5);
+    doc.text(lbl.toUpperCase(),ml+2.5,y+2.9); y+=4;
+  };
+  const tR=(cols,shade=null,bold=false)=>{
+    const h=5;
+    if(shade){doc.setFillColor(...shade); doc.rect(ml,y,cw,h,'F');}
+    doc.setDrawColor(...GRAY200); doc.line(ml,y+h,ml+cw,y+h); let x=ml;
+    cols.forEach(c=>{
+      doc.setTextColor(...(c.muted?GRAY400:bold?NAVY:BLACK));
+      doc.setFont('helvetica',bold?'bold':'normal'); doc.setFontSize(c.size||6.5);
+      doc.text(String(c.text||''),x+(c.align==='right'?c.w-2:2.5),y+3.4,{align:c.align==='right'?'right':'left'});
+      x+=c.w;
+    });
+    y+=h;
+  };
+
+  // ── HABERES ──────────────────────────────────────────────────────
+  doc.setFillColor(...NAVY); doc.rect(ml,y,cw,5,'F');
+  doc.setTextColor(...WHITE); doc.setFont('helvetica','bold'); doc.setFontSize(6.5);
+  doc.text('HABERES',ml+2.5,y+3.4);
+  doc.setFont('helvetica','normal'); doc.setFontSize(5.5); doc.setTextColor(200,215,240);
+  doc.text('AFC: cargo del empleador (Ley 19.728 Art. 5°)',W-ml,y+3.4,{align:'right'});
+  y+=5;
+  tH([{label:'Concepto',w:70},{label:'Base legal',w:32},{label:'Valor ($)',w:cw-102,align:'right'}]);
+  tS('Remuneración imponible');
+  if(params.modo==='parttime'){
+    tR([{text:`Sueldo base (${fmt(params.valorDiario)} × ${params.diasTrabajados} días)`,w:70},{text:'Art. 42 a) CT',w:32,muted:true,size:5.5},{text:fmt(r.sb),w:cw-102,align:'right'}]);
+    if(r.bi>0) tR([{text:`Bono imponible (${fmt(params.bonoDiario)} × ${params.diasTrabajados} días)`,w:70},{text:'Art. 42 e) CT',w:32,muted:true,size:5.5},{text:fmt(r.bi),w:cw-102,align:'right'}]);
+    else tR([{text:'Bono imponible',w:70},{text:'Art. 42 e) CT',w:32,muted:true,size:5.5},{text:'$ 0',w:cw-102,align:'right',muted:true}]);
+  } else {
+    if(numPeriodo===3&&params.factor<1){
+      const dt=calcularProrrateo().dias;
+      tR([{text:`Sueldo base (${dt}/30 días)`,w:70},{text:'Art. 42 a) CT',w:32,muted:true,size:5.5},{text:fmt(r.sb),w:cw-102,align:'right'}]);
+      tR([{text:`  Base: ${fmt(params.sueldoBase)} ÷ 30 × ${dt} días`,w:cw-102+2,muted:true,size:5},{text:'',w:0}]);
+    } else {
+      tR([{text:'Sueldo base',w:70},{text:'Art. 42 a) CT',w:32,muted:true,size:5.5},{text:fmt(r.sb),w:cw-102,align:'right'}]);
+    }
+    tR([{text:'Bono imponible',w:70},{text:'Art. 42 e) CT',w:32,muted:true,size:5.5},{text:r.bi>0?fmt(r.bi):'$ 0',w:cw-102,align:'right',muted:r.bi===0}]);
+  }
+  tR([{text:'Total remuneración imponible',w:102},{text:fmt(r.imp)+(r.excedeTope?' *':''),w:cw-102,align:'right'}],NAVY_LIGHT,true);
+  tS('Beneficios no remuneracionales');
+  if(params.modo==='parttime'&&r.mov>0)
+    tR([{text:`Asignación de movilización (${fmt(params.movilDiario)} × ${params.diasTrabajados} días)`,w:70},{text:'Art. 41 inc. 2° CT',w:32,muted:true,size:5.5},{text:fmt(r.mov),w:cw-102,align:'right'}]);
+  else
+    tR([{text:'Asignación de movilización',w:70},{text:'Art. 41 inc. 2° CT',w:32,muted:true,size:5.5},{text:r.mov>0?fmt(r.mov):'$ 0',w:cw-102,align:'right',muted:r.mov===0}]);
+  if(params.modalidad==='adentro') tR([{text:'Casa-habitación y alimentación (Art. 151 CT)',w:70,muted:true,size:5.5},{text:'Art. 151 CT',w:32,muted:true,size:5},{text:'No remuneración',w:cw-102,align:'right',muted:true,size:5.5}]);
+  if(r.cargas>0) tR([{text:`Asignación familiar (${r.asigFamTramo})`,w:70},{text:'D°1156/L.21.751',w:32,muted:true,size:5.5},{text:fmt(r.asigFamMonto),w:cw-102,align:'right'}]);
+  else tR([{text:'Asignación familiar',w:70},{text:'D°1156/L.21.751',w:32,muted:true,size:5.5},{text:'Sin cargas',w:cw-102,align:'right',muted:true}]);
+  tR([{text:'Total beneficios no remuneracionales',w:102},{text:fmt(r.noimpo),w:cw-102,align:'right'}],NAVY_LIGHT,true);
+  tR([{text:'TOTAL HABERES (1)',w:102},{text:fmt(r.totalHab),w:cw-102,align:'right'}],NAVY_MID,true);
+  y+=3;
+
+  // ── DESCUENTOS ────────────────────────────────────────────────────
+  doc.setFillColor(...NAVY); doc.rect(ml,y,cw,5,'F');
+  doc.setTextColor(...WHITE); doc.setFont('helvetica','bold'); doc.setFontSize(6.5);
+  doc.text('DESCUENTOS LEGALES',ml+2.5,y+3.4); y+=5;
+  const cD=[{label:'Concepto',w:52},{label:'Base cálculo',w:30,align:'right'},{label:'%',w:18,align:'right'},{label:'Monto ($)',w:cw-120,align:'right'},{label:'Ref.',w:20,align:'right'}];
+  tH(cD); tS('Descuentos previsionales');
+  const afpNm=r.afpNombreText?r.afpNombreText.split('·')[0].trim():'AFP';
+  if(r.esJubilado)
+    tR([{text:'AFP — Jubilado/a exento',w:52,muted:true},{text:'—',w:30,align:'right',muted:true,size:5.5},{text:'—',w:18,align:'right',muted:true,size:5.5},{text:'$ 0',w:cw-120,align:'right',muted:true},{text:'D.L.3500 A.69',w:20,align:'right',muted:true,size:5}]);
+  else
+    tR([{text:afpNm,w:52},{text:fmt(r.imp),w:30,align:'right',muted:true,size:5.5},{text:pctFmt(r.pctAfp),w:18,align:'right',muted:true,size:5.5},{text:fmt(r.montoAfp),w:cw-120,align:'right'},{text:'D.L. 3.500',w:20,align:'right',muted:true,size:5}]);
+  if(r.saludTipo==='isapre'){
+    const ul=r.ufValor?`${params.isapreUF.toFixed(4)} UF × $${r.ufValor.toLocaleString('es-CL',{minimumFractionDigits:2,maximumFractionDigits:2})}`:'Isapre (UF no disp.)';
+    tR([{text:`Isapre · ${ul}`,w:70,muted:true,size:5},{text:'—',w:12,align:'right',muted:true,size:5.5},{text:'UF',w:18,align:'right',muted:true,size:5.5},{text:fmt(r.montoSalud),w:cw-120,align:'right'},{text:'Art. 85 CT',w:20,align:'right',muted:true,size:5}]);
+  } else {
+    tR([{text:'Fonasa',w:52},{text:fmt(r.imp),w:30,align:'right',muted:true,size:5.5},{text:'7,00%',w:18,align:'right',muted:true,size:5.5},{text:fmt(r.montoSalud),w:cw-120,align:'right'},{text:'Art. 85 CT',w:20,align:'right',muted:true,size:5}]);
+  }
+  tR([{text:'Total descuentos previsionales',w:100},{text:'',w:20},{text:fmt(r.totalPrev),w:cw-120,align:'right'},{text:'',w:20}],NAVY_LIGHT,true);
+  tS('Otros descuentos');
+  tR([{text:'Anticipos / Préstamos',w:52},{text:'—',w:30,align:'right',muted:true},{text:'—',w:18,align:'right',muted:true},{text:r.anticipos>0?fmt(r.anticipos):'$ 0',w:cw-120,align:'right',muted:r.anticipos===0},{text:'',w:20}]);
+  tR([{text:'Otros descuentos',w:52},{text:'—',w:30,align:'right',muted:true},{text:'—',w:18,align:'right',muted:true},{text:r.otrosDesc>0?fmt(r.otrosDesc):'$ 0',w:cw-120,align:'right',muted:r.otrosDesc===0},{text:'',w:20}]);
+  tR([{text:'TOTAL DESCUENTOS (2)',w:100},{text:'',w:20},{text:fmt(r.totalDesc),w:cw-120,align:'right'},{text:'',w:20}],NAVY_MID,true);
+  y+=3;
+
+  // ── RESUMEN ────────────────────────────────────────────────────────
+  // Fondo gris suave para haberes y descuentos, verde vibrante para líquido
+  const rw=(cw-6)/3;
+  doc.setFillColor(...GRAY100); doc.rect(ml,y,rw,18,'F');
+  doc.setDrawColor(...GRAY200); doc.rect(ml,y,rw,18,'S');
+  doc.setTextColor(...GRAY500); doc.setFont('helvetica','bold'); doc.setFontSize(5.5);
+  doc.text('TOTAL HABERES (1)',ml+3,y+5.5);
+  doc.setTextColor(...GRAY700); doc.setFont('helvetica','bold'); doc.setFontSize(9.5);
+  doc.text(fmt(r.totalHab),ml+3,y+13.5);
+
+  doc.setFillColor(...GRAY100); doc.rect(ml+rw+3,y,rw,18,'F');
+  doc.setDrawColor(...GRAY200); doc.rect(ml+rw+3,y,rw,18,'S');
+  doc.setTextColor(...GRAY500); doc.setFont('helvetica','bold'); doc.setFontSize(5.5);
+  doc.text('TOTAL DESCUENTOS (2)',ml+rw+3+3,y+5.5);
+  doc.setTextColor(...GRAY700); doc.setFont('helvetica','bold'); doc.setFontSize(9.5);
+  doc.text(fmt(r.totalDesc),ml+rw+3+3,y+13.5);
+
+  // Saldo líquido — verde impactante con borde
+  doc.setFillColor(...GREEN); doc.rect(ml+(rw+3)*2,y,rw,18,'F');
+  // Borde interior blanco sutil (sin transparencia real en jsPDF, usamos setLineWidth)
+  doc.setDrawColor(...GREEN_BG); doc.setLineWidth(0.5);
+  doc.rect(ml+(rw+3)*2+1,y+1,rw-2,16,'S');
+  doc.setLineWidth(0.1);
+  doc.setTextColor(209,250,229); doc.setFont('helvetica','bold'); doc.setFontSize(5.5);
+  doc.text('SALDO LÍQUIDO A PAGAR',ml+(rw+3)*2+4,y+5.5);
+  doc.setTextColor(...WHITE); doc.setFont('helvetica','bold'); doc.setFontSize(12);
+  doc.text(fmt(r.liquido),ml+(rw+3)*2+4,y+14);
+  y+=18;
+
+  // ── CERTIFICACIÓN ─────────────────────────────────────────────────
+  doc.setDrawColor(...GRAY200); doc.line(ml,y,ml+cw,y); y+=4;
+  doc.setTextColor(...GRAY500); doc.setFont('helvetica','italic'); doc.setFontSize(6);
+  const cert=doc.splitTextToSize(
+    `Certifico que he recibido de ${params.empleador} a mi total y entera satisfacción el saldo líquido indicado en la presente liquidación de sueldo, emitida bajo el régimen especial para trabajador'+(esFem?'a':'e')+'s de casa particular (Art. 146 y ss. del Código del Trabajo), sin tener cargo ni cobro posterior alguno que hacer por los conceptos de esta liquidación.`,
+    cw);
+  doc.text(cert,ml,y); y+=cert.length*3.5+8;
+
+  // ── FIRMAS ────────────────────────────────────────────────────────
+  const fw=(cw-8)/2, sigH=22;
+  [[0,`FIRMA ${esFem?'DE LA TRABAJADORA':'DEL TRABAJADOR'}`,params.nombre,params.rut],
+   [fw+8,'FIRMA DEL EMPLEADOR',params.empleador,params.rutEmpleador]].forEach(([ox,title,nm,r_])=>{
+    doc.setFillColor(...GRAY50); doc.rect(ml+ox,y,fw,sigH,'F');
+    doc.setDrawColor(...GRAY200); doc.rect(ml+ox,y,fw,sigH,'S');
+    doc.setTextColor(...NAVY); doc.setFont('helvetica','bold'); doc.setFontSize(5.5);
+    doc.text(title,ml+ox+fw/2,y+4.5,{align:'center'});
+    doc.setDrawColor(190,190,190); doc.line(ml+ox+8,y+15,ml+ox+fw-8,y+15);
+    doc.setTextColor(...GRAY500); doc.setFont('helvetica','normal'); doc.setFontSize(5.5);
+    doc.text(String(nm||'—'),ml+ox+fw/2,y+18,{align:'center'});
+    doc.text(`RUT: ${r_||'—'}`,ml+ox+fw/2,y+21,{align:'center'});
+  });
+  y+=sigH+3;
+  doc.setTextColor(...GRAY400); doc.setFont('helvetica','normal'); doc.setFontSize(5.5);
+  doc.text('Fecha: ______ / ______ / __________',ml,y);
+  doc.text('Ciudad: ____________________________',ml+cw,y,{align:'right'});
+
+  // ── PIE DE PÁGINA (posición absoluta — siempre al fondo) ──────────
+  const FY=274; // y fijo, independiente del contenido
+  doc.setFillColor(...NAVY_DARK); doc.rect(0,FY,W,23,'F');
+  // Línea sutil en el borde superior del footer
+  doc.setDrawColor(45,80,145); doc.setLineWidth(0.5);
+  doc.line(0,FY,W,FY); doc.setLineWidth(0.1);
+
+  // Pie de página — sin logo, sin nota jurídica, sin versión
+  // Marca textual izquierda
+  doc.setTextColor(...WHITE); doc.setFont('helvetica','bold'); doc.setFontSize(8);
+  doc.text('elFiniquito.cl',ml,FY+9);
+  doc.setFont('helvetica','normal'); doc.setFontSize(5.5); doc.setTextColor(160,185,230);
+  doc.text('tcp.elfiniquito.cl',ml,FY+14.5);
+  // Información normativa (centro)
+  doc.setTextColor(130,160,210); doc.setFontSize(5);
+  doc.text('Régimen especial TCP \u00B7 Arts. 146\u2013152 CT \u00B7 Ley 19.728 AFC \u00B7 Normativa verificada '+K.VER_FECHA,W/2,FY+9,{align:'center'});
+  doc.text('Tope imponible: '+K.TOPE_UF+' UF (desde feb. 2026) \u00B7 IMM: '+fmt(K.SUELDO_MIN)+' (desde '+K.SUELDO_MIN_DESDE+')',W/2,FY+14.5,{align:'center'});
+  // Período y n° de liquidación (derecha)
+  doc.setTextColor(160,185,230); doc.setFont('helvetica','normal'); doc.setFontSize(6);
+  doc.text(pLabel,W-ml,FY+9,{align:'right'});
+  doc.setFontSize(5.5); doc.setTextColor(130,160,210);
+  doc.text('Liquidación '+numPeriodo+' de 3',W-ml,FY+14.5,{align:'right'});
+  // Línea divisoria sutil en el fondo
+  doc.setDrawColor(45,80,145); doc.setLineWidth(0.3);
+  doc.line(ml,FY+18.5,W-ml,FY+18.5); doc.setLineWidth(0.1);
+
+  return doc;
+}
+
+// ══════════════════════════════════════════════════════════════════
+// GENERADORES
+// ══════════════════════════════════════════════════════════════════
+async function generarTres(){
+  calcular();
+  if(!validarAntesDePDF()) return;
+  const ps=getPeriodos();
+  if(!ps.length){showToast('Selecciona un período primero');return;}
+  showToast('Generando liquidaciones...', 8000);
+  // Esperar UFs
+  if(!ufCargando) fetchUFParaPeriodos();
+  const t0=Date.now();
+  while(Date.now()-t0<8000){
+    if(ps.every(p=>ufCache[p.key])) break;
+    await new Promise(r=>setTimeout(r,150));
+  }
+  // Capturar estado completo (todos los meses con los mismos datos base)
+  const zip=new JSZip();
+  for(let i=0;i<3;i++){
+    const p=ps[i];
+    const params=leerFormulario(i+1,p.key);
+    const doc=construirPDF(params,p.key,i+1);
+    const pdfBytes=doc.output('arraybuffer');
+    const nf=normalizeFilename(params.nombre);
+    zip.file(`liquidacion_tcp_${nf}_${p.key}.pdf`,pdfBytes);
+  }
+  const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  const nf=normalizeFilename(document.getElementById('nombre').value||'trabajador');
+  a.href=url; a.download=`liquidaciones_tcp_${nf}.zip`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),5000);
+  showToast('✓ ZIP con 3 liquidaciones descargado');
+}
+
+function generarUna(){
+  calcular();
+  if(!validarAntesDePDF()) return;
+  const ps=getPeriodos();
+  if(!ps.length){showToast('Selecciona un período primero');return;}
+  const p=ps[2];
+  const params=leerFormulario(3,p.key);
+  const doc=construirPDF(params,p.key,3);
+  const nf=normalizeFilename(params.nombre);
+  const blob=doc.output('blob');
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=`liquidacion_tcp_${nf}_${p.key}.pdf`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),3000);
+  showToast('PDF generado correctamente');
+}
+
+// ══════════════════════════════════════════════════════════════════
+// LIMPIAR
+// ══════════════════════════════════════════════════════════════════
+function limpiar(){
+  if(!confirm('¿Limpiar todos los datos ingresados?')) return;
+  ['sueldo_base','bono_imp','movilizacion','anticipos','otros_desc','isapre_uf',
+   'valor_diario','bono_diario','movil_diario'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.value=0;
+  });
+  ['dias_trabajados','nombre','rut','ingreso','empleador','rut_empleador','dias-trabajados']
+    .forEach(id=>{const el=document.getElementById(id);if(el) el.value='';});
+  document.getElementById('salud_tipo').value='7';
+  document.getElementById('genero').value='f';
+  document.getElementById('es_jubilado').value='no';
+  document.getElementById('cargas').value='0';
+  if(document.getElementById('cargas_pt')) document.getElementById('cargas_pt').value='0';
+  document.getElementById('check-prorrateo').checked=false;
+  document.getElementById('panel-prorrateo').style.display='none';
+  const rutErr=document.getElementById('rut-err');
+  if(rutErr) rutErr.style.display='none';
+  toggleIsapre();
+  calcular();
+  showToast('Formulario limpiado');
+}
+
+// ══════════════════════════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════════════════════════
+const gv =(id)=>parseFloat(document.getElementById(id)?.value)||0;
+const fmt=(v)=>'$ '+Math.round(v).toLocaleString('es-CL');
+const pctFmt=(v)=>v.toFixed(2).replace('.',',')+' %';
+const set=(id,val)=>{const el=document.getElementById(id);if(el) el.textContent=val;};
+const normalizeFilename=(n)=>n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,'-').replace(/[^a-z0-9\-]/g,'');
+
+function showToast(msg,dur=2800){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),dur);
+}
+</script>
+</body>
+</html>
